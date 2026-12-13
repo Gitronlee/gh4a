@@ -37,8 +37,11 @@ import com.gh4a.BuildConfig;
 import com.gh4a.Gh4Application;
 import com.gh4a.R;
 import com.gh4a.ServiceFactory;
+import com.gh4a.fragment.DeviceCodeFragment;
 import com.gh4a.fragment.LoginModeChooserFragment;
 import com.gh4a.utils.ApiHelpers;
+import com.gh4a.utils.DeviceFlowAuth;
+import com.gh4a.utils.DeviceFlowLogin;
 import com.gh4a.utils.IntentUtils;
 import com.gh4a.utils.RxUtils;
 import com.meisolsson.githubsdk.core.ServiceGenerator;
@@ -48,12 +51,14 @@ import com.meisolsson.githubsdk.service.OAuthService;
 import com.meisolsson.githubsdk.service.users.UserService;
 
 import io.reactivex.Single;
+import io.reactivex.disposables.Disposable;
 
 /**
  * The Github4Android activity.
  */
 public class Github4AndroidActivity extends BaseActivity implements
-        View.OnClickListener, LoginModeChooserFragment.ParentCallback {
+        View.OnClickListener, LoginModeChooserFragment.ParentCallback,
+        DeviceCodeFragment.ParentCallback {
     private static final String OAUTH_URL = "https://github.com/login/oauth/authorize";
     private static final String PARAM_CLIENT_ID = "client_id";
     private static final String PARAM_CODE = "code";
@@ -64,6 +69,7 @@ public class Github4AndroidActivity extends BaseActivity implements
 
     private View mContent;
     private View mProgress;
+    private Disposable mDeviceFlowDisposable;
 
     private final ActivityResultLauncher<Void> mSettingsLauncher = registerForActivityResult(
             new ActivityResultHelpers.StartSettingsContract(),
@@ -201,10 +207,29 @@ public class Github4AndroidActivity extends BaseActivity implements
     @Override
     public void onBackPressed() {
         if (mProgress.getVisibility() == View.VISIBLE) {
-            setProgressShown(false);
+            onDeviceFlowCanceled();
         } else {
             super.onBackPressed();
         }
+    }
+
+    @Override
+    public void onLoginStartDevice() {
+        setProgressShown(true);
+        mDeviceFlowDisposable = DeviceFlowLogin.start(this,
+                DeviceFlowAuth.resolveClientId(BuildConfig.CLIENT_ID),
+                LoginModeChooserFragment.SCOPES, new DeviceFlowLogin.Callback() {
+                    @Override
+                    public void onDeviceFlowLoginFinished(String token, User user) {
+                        onLoginFinished(token, user);
+                    }
+
+                    @Override
+                    public void onDeviceFlowLoginFailed(Throwable error) {
+                        DeviceFlowLogin.showFailure(Github4AndroidActivity.this, error);
+                        setProgressShown(false);
+                    }
+                });
     }
 
     @Override
@@ -228,6 +253,24 @@ public class Github4AndroidActivity extends BaseActivity implements
     @Override
     public void onLoginCanceled() {
         setProgressShown(false);
+    }
+
+    @Override
+    public void onDeviceFlowCanceled() {
+        if (mDeviceFlowDisposable != null) {
+            mDeviceFlowDisposable.dispose();
+            mDeviceFlowDisposable = null;
+        }
+        setProgressShown(false);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (mDeviceFlowDisposable != null) {
+            mDeviceFlowDisposable.dispose();
+            mDeviceFlowDisposable = null;
+        }
+        super.onDestroy();
     }
 
     private void setProgressShown(boolean show) {

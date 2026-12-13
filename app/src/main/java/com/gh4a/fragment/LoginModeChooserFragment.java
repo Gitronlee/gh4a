@@ -17,6 +17,7 @@ import android.widget.Button;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
+import com.gh4a.BuildConfig;
 import com.gh4a.R;
 import com.gh4a.ServiceFactory;
 import com.gh4a.utils.ApiHelpers;
@@ -38,6 +39,7 @@ import io.reactivex.Single;
 public class LoginModeChooserFragment extends DialogFragment implements
         RadioGroup.OnCheckedChangeListener, View.OnClickListener {
     public interface ParentCallback {
+        void onLoginStartDevice();
         void onLoginStartOauth();
         void onLoginFinished(String token, User user);
         void onLoginFailed(Throwable error);
@@ -51,6 +53,7 @@ public class LoginModeChooserFragment extends DialogFragment implements
     public static final String SCOPES = "user,repo,gist,read:org,notifications";
 
     private RadioGroup mModeGroup;
+    private View mDeviceContainer;
     private View mOauthContainer;
     private View mTokenContainer;
     private View mProgressContainer;
@@ -77,6 +80,7 @@ public class LoginModeChooserFragment extends DialogFragment implements
         mModeGroup = view.findViewById(R.id.login_mode);
         mModeGroup.setOnCheckedChangeListener(this);
 
+        mDeviceContainer = view.findViewById(R.id.device_container);
         mOauthContainer = view.findViewById(R.id.oauth_container);
         mTokenContainer = view.findViewById(R.id.token_container);
         mProgressContainer = view.findViewById(R.id.progress_container);
@@ -93,7 +97,15 @@ public class LoginModeChooserFragment extends DialogFragment implements
             }
         };
 
-        mModeGroup.check(R.id.oauth_button);
+        // The redirect-based OAuth flow needs a client ID/secret configured at build time;
+        // hide it if that's not the case, as the picker would only offer a broken option.
+        if (BuildConfig.CLIENT_ID.isEmpty() || BuildConfig.CLIENT_SECRET.isEmpty()) {
+            view.findViewById(R.id.oauth_button).setVisibility(View.GONE);
+        }
+        mModeGroup.check(R.id.device_button);
+
+        TextView deviceHint = view.findViewById(R.id.device_hint);
+        replaceURLSpansIfNeeded(deviceHint.getText());
 
         TextView oauthHint = view.findViewById(R.id.oauth_hint);
         replaceURLSpansIfNeeded(oauthHint.getText());
@@ -132,6 +144,10 @@ public class LoginModeChooserFragment extends DialogFragment implements
     public void onClick(View v) {
         updateContainerVisibility(true);
         switch (mModeGroup.getCheckedRadioButtonId()) {
+            case R.id.device_button:
+                mCallback.onLoginStartDevice();
+                dismissAllowingStateLoss();
+                break;
             case R.id.oauth_button:
                 mCallback.onLoginStartOauth();
                 dismissAllowingStateLoss();
@@ -154,6 +170,8 @@ public class LoginModeChooserFragment extends DialogFragment implements
 
     private void updateContainerVisibility(boolean busy) {
         @IdRes int checked = mModeGroup.getCheckedRadioButtonId();
+        mDeviceContainer.setVisibility(
+                checked == R.id.device_button && !busy ? View.VISIBLE : View.GONE);
         mOauthContainer.setVisibility(
                 checked == R.id.oauth_button && !busy ? View.VISIBLE : View.GONE);
         mTokenContainer.setVisibility(

@@ -27,17 +27,21 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.gh4a.BaseFragmentPagerActivity;
+import com.gh4a.BuildConfig;
 import com.gh4a.Gh4Application;
 import com.gh4a.R;
 import com.gh4a.ServiceFactory;
 import com.gh4a.activities.Github4AndroidActivity;
 import com.gh4a.activities.UserActivity;
+import com.gh4a.fragment.DeviceCodeFragment;
 import com.gh4a.fragment.LoginModeChooserFragment;
 import com.gh4a.fragment.NotificationListFragment;
 import com.gh4a.fragment.RepositoryListContainerFragment;
 import com.gh4a.fragment.SettingsFragment;
 import com.gh4a.utils.ActivityResultHelpers;
 import com.gh4a.utils.ApiHelpers;
+import com.gh4a.utils.DeviceFlowAuth;
+import com.gh4a.utils.DeviceFlowLogin;
 import com.gh4a.utils.AvatarHandler;
 import com.gh4a.utils.UiUtils;
 import com.meisolsson.githubsdk.model.User;
@@ -46,9 +50,12 @@ import com.meisolsson.githubsdk.service.users.UserService;
 
 import java.util.HashMap;
 
+import io.reactivex.disposables.Disposable;
+
 public class HomeActivity extends BaseFragmentPagerActivity implements
         View.OnClickListener, RepositoryListContainerFragment.Callback,
-        NotificationListFragment.ParentCallback, LoginModeChooserFragment.ParentCallback {
+        NotificationListFragment.ParentCallback, LoginModeChooserFragment.ParentCallback,
+        DeviceCodeFragment.ParentCallback {
     public static Intent makeIntent(Context context, @IdRes int initialPageId) {
         String initialPage = START_PAGE_MAPPING.get(initialPageId);
         Intent intent = new Intent(context, HomeActivity.class);
@@ -348,6 +355,42 @@ public class HomeActivity extends BaseFragmentPagerActivity implements
     @Override
     protected void onFragmentDestroyed(Fragment f) {
         mFactory.onFragmentDestroyed(f);
+    }
+
+    private Disposable mDeviceFlowDisposable;
+
+    @Override
+    public void onLoginStartDevice() {
+        mDeviceFlowDisposable = DeviceFlowLogin.start(this,
+                DeviceFlowAuth.resolveClientId(BuildConfig.CLIENT_ID),
+                LoginModeChooserFragment.SCOPES, new DeviceFlowLogin.Callback() {
+                    @Override
+                    public void onDeviceFlowLoginFinished(String token, User user) {
+                        onLoginFinished(token, user);
+                    }
+
+                    @Override
+                    public void onDeviceFlowLoginFailed(Throwable error) {
+                        DeviceFlowLogin.showFailure(HomeActivity.this, error);
+                    }
+                });
+    }
+
+    @Override
+    public void onDeviceFlowCanceled() {
+        if (mDeviceFlowDisposable != null) {
+            mDeviceFlowDisposable.dispose();
+            mDeviceFlowDisposable = null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (mDeviceFlowDisposable != null) {
+            mDeviceFlowDisposable.dispose();
+            mDeviceFlowDisposable = null;
+        }
+        super.onDestroy();
     }
 
     @Override

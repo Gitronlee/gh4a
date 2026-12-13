@@ -18,8 +18,20 @@
     <string name="logout">退出登录</string>
     <string name="login">登录</string>
     <string name="login_oauth">通过 OAuth 登录</string>
+    <string name="login_device">使用浏览器验证码登录（推荐）</string>
     <string name="login_token">使用访问令牌登录</string>
+    <string name="login_summary_device">应用会生成一个一次性验证码并在浏览器中打开 GitHub 授权页面。在页面中输入验证码并点击 Authorize 即可完成登录。\n\n这种方式与 gh 命令行工具的网页登录相同，无需退出浏览器中已登录的 GitHub 账户，也无需填写 Client Secret。</string>
     <string name="login_summary_oauth">使用 OAuth 网页登录流程登录 GitHub。\n由于登录过程在浏览器中完成且同一时间只能有一个账户处于活动状态，您需要确保已在浏览器中退出 GitHub 登录，然后才能登录新账户。\n\n请访问 <a href="https://github.com/logout">GitHub 退出页面</a>，完成退出流程，关闭浏览器窗口，返回应用并继续登录过程。\n如果您确定未登录，也可以立即继续。</string>
+    <string name="device_login_title">浏览器授权登录</string>
+    <string name="device_login_instructions">请在新打开的 GitHub 页面（github.com/login/device）中输入以下验证码：</string>
+    <string name="device_login_code_label">GitHub 验证码</string>
+    <string name="device_login_open_browser">打开授权页面</string>
+    <string name="device_login_copy_code">复制验证码</string>
+    <string name="device_login_waiting">正在等待浏览器授权完成…</string>
+    <string name="device_login_copied">验证码已复制</string>
+    <string name="device_login_expired">验证码已过期，请重新登录。</string>
+    <string name="device_login_denied">浏览器中的授权请求被拒绝。</string>
+    <string name="login_failed">登录失败，请重试。</string>
     <string name="credentials_error_empty">此字段不能为空。</string>
     <string name="credentials_error_invalid_token">输入的内容看起来不像有效的访问令牌。</string>
     <string name="credentials_token">访问令牌</string>
