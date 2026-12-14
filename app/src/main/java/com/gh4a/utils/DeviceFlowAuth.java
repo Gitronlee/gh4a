@@ -113,7 +113,7 @@ public class DeviceFlowAuth {
      */
     public static Single<String> pollForToken(String clientId, String deviceCode,
             int interval, int expiresIn) {
-        return Single.create(emitter -> {
+        return Single.<String>create(emitter -> {
             final long deadline = System.currentTimeMillis() + Math.max(expiresIn, 1) * 1000L;
             int currentInterval = Math.max(interval, 5);
 
